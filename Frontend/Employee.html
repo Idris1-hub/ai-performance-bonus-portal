@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard</title>
+    <link rel="stylesheet" href="Style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        // 🔒 Authentication Guard - Access Control
+        (function() {
+            const userEmail = localStorage.getItem('userEmail');
+            const userRole = localStorage.getItem('userRole');
+            
+            // Check if user is logged in
+            if (!userEmail || !userRole) {
+                alert('⚠️ Access Denied: You must login first!');
+                window.location.href = 'Login.html';
+                return;
+            }
+            
+            // Managers should not access Employee page directly
+            if (userRole === 'Manager') {
+                window.location.href = 'Manager.html';
+                return;
+            }
+        })();
+    </script>
+</head>
+<body>
+
+```
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <h2 class="sidebar-title">TaskGenius</h2>
+    </div>
+    <nav class="nav-links">
+        <div class="nav-item active" onclick="switchTab('empDashboard', this)">
+            <i class="fas fa-th-large"></i> Dashboard
+        </div>
+        <div class="nav-item" onclick="switchTab('myTasks', this)">
+            <i class="fas fa-tasks"></i> My Tasks
+        </div>
+        
+        <a href="Login.html" class="sidebar-link logout-link" id="logoutBtn" onclick="logout(event)">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+
+</aside>
+
+<main class="main-content">
+    
+    <!-- Dashboard Section -->
+    <section id="empDashboard" class="view-section active">
+        <div class="section-header">
+            <h1 class="page-title">Welcome, <span id="empName">Employee</span>!</h1>
+            <p class="page-subtitle">Here's your performance overview</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="card stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <h3>Active Tasks</h3>
+                <div class="stat-value text-cyan" id="empActiveTasks">0</div>
+            </div>
+            
+            <div class="card stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3>Completed</h3>
+                <div class="stat-value text-green" id="empCompletedTasks">0</div>
+            </div>
+            
+            <div class="card stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3>Completion Rate</h3>
+                <div class="stat-value text-purple" id="empCompletionRate">0%</div>
+            </div>
+        </div>
+
+        <!-- Three Cards Row: Salary + AI Tips + Monthly Progress -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
+            
+            <!-- Salary Card - Clickable -->
+            <div class="card" style="cursor: pointer; transition: all 0.3s ease;" onclick="viewSalaryBreakdown()" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 15px 40px rgba(6, 182, 212, 0.3)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none';">
+                <div style="background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); padding: 1rem; border-radius: 12px 12px 0 0; text-align: center;">
+                    <i class="fas fa-wallet" style="font-size: 1.8rem; color: white;"></i>
+                </div>
+                <div style="padding: 1rem; text-align: center;">
+                    <h3 style="color: var(--text-gray); font-size: 0.85rem; margin-bottom: 0.3rem;">Total Monthly Salary</h3>
+                    <div id="empTotalSalary" style="font-size: 1.8rem; font-weight: 800; color: var(--accent-green);">OMR 0.00</div>
+                    
+                    <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border-color);">
+                        <div>
+                            <div style="color: var(--text-gray); font-size: 0.7rem;">Base</div>
+                            <div id="empBaseSalarySmall" style="color: var(--text-white); font-weight: 600; font-size: 0.9rem;">OMR 0.00</div>
+                        </div>
+                        <div style="color: var(--text-gray); font-size: 1rem;">+</div>
+                        <div>
+                            <div style="color: var(--text-gray); font-size: 0.7rem;">Bonus</div>
+                            <div id="empMonthlyBonusSmall" style="color: var(--accent-cyan); font-weight: 600; font-size: 0.9rem;">OMR 0.00</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 0.8rem; color: var(--accent-cyan); font-size: 0.8rem;">
+                        <i class="fas fa-chart-line"></i> Performance: <span id="empPerformanceScoreSmall">0%</span>
+                    </div>
+                    <div style="margin-top: 0.3rem; color: var(--accent-yellow); font-size: 0.7rem;">
+                        <i class="fas fa-hand-pointer"></i> Click for details
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Tips Card -->
+            <div class="card" style="transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)';" onmouseout="this.style.transform='translateY(0)';">
+                <div style="background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); padding: 1rem; border-radius: 12px 12px 0 0; text-align: center;">
+                    <i class="fas fa-robot" style="font-size: 1.8rem; color: white;"></i>
+                </div>
+                <div style="padding: 1rem;">
+                    <h3 style="color: var(--text-white); font-size: 0.95rem; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-lightbulb" style="color: var(--accent-yellow);"></i> AI Tips
+                    </h3>
+                    <div id="aiTipsList" style="font-size: 0.8rem; color: var(--text-gray); line-height: 1.6;">
+                        <div style="display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.6rem;">
+                            <span style="color: var(--accent-green);">💡</span>
+                            <span id="aiTip1">Loading tips...</span>
+                        </div>
+                        <div style="display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.6rem;">
+                            <span style="color: var(--accent-cyan);">🎯</span>
+                            <span id="aiTip2"></span>
+                        </div>
+                        <div style="display: flex; align-items: flex-start; gap: 0.5rem;">
+                            <span style="color: var(--accent-purple);">⚡</span>
+                            <span id="aiTip3"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Deadlines Card -->
+            <div class="card" style="transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)';" onmouseout="this.style.transform='translateY(0)';">
+                <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 1rem; border-radius: 12px 12px 0 0; text-align: center;">
+                    <i class="fas fa-clock" style="font-size: 1.8rem; color: white;"></i>
+                </div>
+                <div style="padding: 1rem;">
+                    <h3 style="color: var(--text-white); font-size: 0.95rem; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-calendar-alt" style="color: var(--accent-yellow);"></i> Upcoming Deadlines
+                    </h3>
+                    
+                    <div id="upcomingDeadlinesList" style="font-size: 0.8rem;">
+                        <div style="color: var(--text-gray); text-align: center; padding: 1rem;">
+                            <i class="fas fa-spinner fa-spin"></i> Loading...
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </section>
+
+    <!-- My Tasks Section -->
+    <section id="myTasks" class="view-section">
+        <div class="section-header">
+            <h1 class="page-title">My Tasks</h1>
+            <p class="page-subtitle">Manage and track your assigned tasks</p>
+        </div>
+
+        <div class="tasks-container">
+            <div class="tasks-column">
+                <div class="column-header">
+                    <h3><i class="fas fa-clock text-yellow"></i> Pending Tasks</h3>
+                </div>
+                <div id="pendingTasksList" class="task-list">
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list empty-icon"></i>
+                        <p>No pending tasks.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tasks-column">
+                <div class="column-header">
+                    <h3><i class="fas fa-check-circle text-green"></i> Completed Tasks</h3>
+                </div>
+                <div id="completedTasksList" class="task-list">
+                    <div class="empty-state">
+                        <i class="fas fa-check-double empty-icon"></i>
+                        <p>No completed tasks yet.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Task Details Modal -->
+<div id="empTaskDetailsModal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2>Task Details</h2>
+            <button class="close-btn" onclick="closeEmpTaskDetailsModal()">&times;</button>
+        </div>
+        <div style="padding: 1.5rem;">
+            <div class="task-detail-row">
+                <label>Title</label>
+                <p id="empTaskDetailTitle" class="detail-value">-</p>
+            </div>
+            <div class="task-detail-row">
+                <label>Description</label>
+                <p id="empTaskDetailDescription" class="detail-value">-</p>
+            </div>
+            <div class="form-row">
+                <div class="task-detail-row">
+                    <label>Priority</label>
+                    <p id="empTaskDetailPriority" class="detail-value">-</p>
+                </div>
+                <div class="task-detail-row">
+                    <label>Difficulty</label>
+                    <p id="empTaskDetailDifficulty" class="detail-value">-</p>
+                </div>
+            </div>
+            <div class="task-detail-row">
+                <label>Deadline</label>
+                <p id="empTaskDetailDeadline" class="detail-value">-</p>
+            </div>
+            <div class="task-detail-row">
+                <label>Status</label>
+                <p id="empTaskDetailStatus" class="detail-value">-</p>
+            </div>
+            <div class="task-detail-row" id="empTaskAttachmentRow" style="display: none;">
+                <label>Manager's Attachment</label>
+                <a id="empTaskDetailAttachment" href="#" target="_blank" download class="detail-value" style="color: var(--primary-light); display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <i class="fas fa-download"></i> Download File
+                </a>
+            </div>
+
+            <!-- مرفق الموظف المُرسَل سابقاً -->
+            <div class="task-detail-row" id="empSubmittedAttachmentRow" style="display: none;">
+                <label>My Submitted File</label>
+                <a id="empSubmittedAttachmentLink" href="#" target="_blank" download class="detail-value" style="color: var(--accent-green); display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <i class="fas fa-file-archive"></i> Download My Submitted File
+                </a>
+            </div>
+            
+            <!-- قسم رفع الملف للموظف -->
+            <div id="uploadSection" class="task-detail-row" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                <label>Upload Your Work <span style="color: var(--text-gray); font-weight: 400;">(Optional)</span></label>
+                <input type="file" id="employeeAttachment" class="form-input file-input"
+                    accept=".pdf,.doc,.docx,.zip,.rar,.jpg,.png,.txt,.xlsx,.pptx">
+                <small style="color: var(--text-gray); display: block; margin-top: 0.5rem;">
+                    <i class="fas fa-info-circle"></i>
+                    Supported: PDF, Word, Excel, PowerPoint, Images, <strong>ZIP / RAR</strong>
+                </small>
+            </div>
+        </div>
+        <div class="modal-footer" id="empTaskModalFooter">
+            <button type="button" class="btn-cancel" onclick="closeEmpTaskDetailsModal()">Close</button>
+            <button type="button" class="btn-primary" onclick="markAsDone()">
+                <i class="fas fa-check"></i> Mark as Done
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Salary Breakdown Modal -->
+<div id="salaryBreakdownModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-header">
+            <h2>💰 Salary & Performance Analysis</h2>
+            <button class="close-btn" onclick="closeSalaryBreakdownModal()">&times;</button>
+        </div>
+        
+        <div style="padding: 1.5rem;">
+            
+            <!-- Performance Alert (Low Performance Warning) -->
+            <div id="performanceAlertBox" style="display: none; margin-bottom: 1.5rem; padding: 1rem; border-radius: 12px; border-left: 4px solid;">
+                <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                    <span id="alertIcon" style="font-size: 2rem;"></span>
+                    <div style="flex: 1;">
+                        <h4 id="alertTitle" style="margin: 0 0 0.5rem 0; color: var(--text-white);"></h4>
+                        <p id="alertMessage" style="margin: 0; color: var(--text-gray); font-size: 0.9rem;"></p>
+                        <div id="alertRecommendations" style="margin-top: 0.75rem;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Summary Section (NEW) -->
+            <div id="monthlySummarySection" style="margin-bottom: 1.5rem;">
+                <div style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(124, 58, 237, 0.1)); padding: 1rem; border-radius: 12px; border: 1px solid rgba(6, 182, 212, 0.2);">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+                        <i class="fas fa-calendar-alt" style="color: var(--accent-cyan);"></i>
+                        <strong style="color: var(--text-white);">📅 Monthly Summary - <span id="currentMonthName"></span></strong>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem;">
+                        <div style="text-align: center; padding: 0.75rem; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                            <div style="font-size: 1.5rem;">📋</div>
+                            <div id="summaryTotalTasks" style="font-size: 1.3rem; font-weight: 700; color: var(--accent-cyan);">0</div>
+                            <div style="font-size: 0.75rem; color: var(--text-gray);">Total Tasks</div>
+                        </div>
+                        <div style="text-align: center; padding: 0.75rem; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                            <div style="font-size: 1.5rem;">✅</div>
+                            <div id="summaryCompleted" style="font-size: 1.3rem; font-weight: 700; color: var(--accent-green);">0</div>
+                            <div style="font-size: 0.75rem; color: var(--text-gray);">Completed</div>
+                        </div>
+                        <div style="text-align: center; padding: 0.75rem; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                            <div style="font-size: 1.5rem;">⏳</div>
+                            <div id="summaryPending" style="font-size: 1.3rem; font-weight: 700; color: #eab308;">0</div>
+                            <div style="font-size: 0.75rem; color: var(--text-gray);">Pending</div>
+                        </div>
+                        <div style="text-align: center; padding: 0.75rem; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                            <div style="font-size: 1.5rem;">🚨</div>
+                            <div id="summaryOverdue" style="font-size: 1.3rem; font-weight: 700; color: #ef4444;">0</div>
+                            <div style="font-size: 0.75rem; color: var(--text-gray);">Overdue</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                <div class="card" style="padding: 1rem; text-align: center; background: linear-gradient(135deg, rgba(138, 43, 226, 0.15) 0%, rgba(186, 85, 211, 0.15) 100%);">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">💼</div>
+                    <div style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 0.5rem;">Base Salary</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-purple);" id="modalBaseSalary">OMR 0.00</div>
+                </div>
+                <div class="card" style="padding: 1rem; text-align: center; background: linear-gradient(135deg, rgba(245, 87, 108, 0.15) 0%, rgba(250, 112, 154, 0.15) 100%);">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">🎁</div>
+                    <div style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 0.5rem;">Monthly Bonus</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #f5576c;" id="modalMonthlyBonus">OMR 0.00</div>
+                </div>
+                <div class="card" style="padding: 1rem; text-align: center; background: linear-gradient(135deg, rgba(79, 172, 254, 0.15) 0%, rgba(0, 242, 254, 0.15) 100%);">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">💵</div>
+                    <div style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 0.5rem;">Total Salary</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-green);" id="modalTotalSalary">OMR 0.00</div>
+                </div>
+                <div class="card" style="padding: 1rem; text-align: center; background: linear-gradient(135deg, rgba(254, 225, 64, 0.15) 0%, rgba(250, 112, 154, 0.15) 100%);">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">📊</div>
+                    <div style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 0.5rem;">Performance</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #fee140;" id="modalPerformanceScore">0%</div>
+                </div>
+            </div>
+
+            <!-- Performance Breakdown -->
+            <div style="margin-bottom: 2rem;">
+                <h3 style="margin-bottom: 1rem; color: var(--accent-cyan);">
+                    <i class="fas fa-chart-pie"></i> Performance Breakdown
+                </h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+                    <div class="card" style="padding: 1rem; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">✅</div>
+                        <div style="font-size: 0.8rem; color: var(--text-gray); margin-bottom: 0.5rem;">Completion Rate (40%)</div>
+                        <div style="font-size: 1.3rem; font-weight: 600; color: var(--accent-green);" id="modalCompletionRate">0%</div>
+                    </div>
+                    <div class="card" style="padding: 1rem; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⏰</div>
+                        <div style="font-size: 0.8rem; color: var(--text-gray); margin-bottom: 0.5rem;">On-Time Delivery (25%)</div>
+                        <div style="font-size: 1.3rem; font-weight: 600; color: var(--accent-cyan);" id="modalOnTimeRate">0%</div>
+                    </div>
+                    <div class="card" style="padding: 1rem; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⭐</div>
+                        <div style="font-size: 0.8rem; color: var(--text-gray); margin-bottom: 0.5rem;">Quality Score (20%)</div>
+                        <div style="font-size: 1.3rem; font-weight: 600; color: var(--accent-purple);" id="modalQualityScore">0%</div>
+                    </div>
+                    <div class="card" style="padding: 1rem; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔥</div>
+                        <div style="font-size: 0.8rem; color: var(--text-gray); margin-bottom: 0.5rem;">Difficulty Bonus (15%)</div>
+                        <div style="font-size: 1.3rem; font-weight: 600; color: #f5576c;" id="modalDifficultyScore">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Performance Analysis (NEW) -->
+            <div id="aiPerformanceAnalysis" style="margin-bottom: 2rem;">
+                <div class="card" style="padding: 1.5rem; background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(6, 182, 212, 0.1)); border: 1px solid rgba(124, 58, 237, 0.2);">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+                        <i class="fas fa-robot" style="color: var(--primary-light);"></i>
+                        <strong style="color: var(--text-white);">🤖 AI Performance Analysis</strong>
+                    </div>
+                    <div id="aiAnalysisContent">
+                        <div style="text-align: center; padding: 1rem;">
+                            <i class="fas fa-spinner fa-spin" style="color: var(--accent-cyan);"></i>
+                            <span style="color: var(--text-gray); margin-left: 0.5rem;">Analyzing...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bonus Calculation Steps -->
+            <div class="card" style="padding: 1.5rem; background: linear-gradient(135deg, rgba(79, 172, 254, 0.1) 0%, rgba(0, 242, 254, 0.1) 100%);">
+                <h3 style="margin-bottom: 1rem; color: var(--accent-cyan);">
+                    <i class="fas fa-calculator"></i> Bonus Calculation Steps
+                </h3>
+                <div style="display: flex; flex-direction: column; gap: 0.8rem; font-size: 0.95rem;">
+                    <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span>1️⃣ Base Salary:</span>
+                        <span style="color: var(--accent-purple); font-weight: 600;" id="calcBaseSalary">OMR 0.00</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span>2️⃣ Max Bonus (20% of Base):</span>
+                        <span style="color: var(--accent-cyan); font-weight: 600;" id="calcMaxBonus">OMR 0.00</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span>3️⃣ Your Performance Score:</span>
+                        <span style="color: #fee140; font-weight: 600;" id="calcPerformanceScore">0%</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 2px solid #f5576c;">
+                        <span style="font-size: 1rem; font-weight: 600;">4️⃣ Your Bonus = Max Bonus × Performance:</span>
+                        <span style="color: #f5576c; font-weight: 700; font-size: 1.2rem;" id="calcFinalBonus">OMR 0.00</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; background: rgba(79, 172, 254, 0.15); padding: 1rem; border-radius: 8px; margin-top: 0.5rem;">
+                        <span style="font-size: 1.1rem; font-weight: 700;">💵 Total Monthly Salary:</span>
+                        <span style="color: var(--accent-green); font-weight: 700; font-size: 1.4rem;" id="calcTotalSalary">OMR 0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personalized Tips Section (Updated) -->
+            <div id="personalizedTips" class="card" style="margin-top: 1.5rem; padding: 1.5rem; background: linear-gradient(135deg, rgba(250, 112, 154, 0.1) 0%, rgba(254, 225, 64, 0.1) 100%);">
+                <h3 style="margin-bottom: 1rem; color: var(--accent-yellow);">
+                    <i class="fas fa-lightbulb"></i> Personalized Tips to Improve
+                </h3>
+                <div id="tipsContent">
+                    <ul style="color: var(--text-gray); line-height: 1.8; margin-left: 1.5rem;">
+                        <li><strong>Complete more tasks</strong> - Higher completion rate = higher bonus</li>
+                        <li><strong>Meet deadlines</strong> - On-time delivery adds 25% to your score</li>
+                        <li><strong>Upload deliverables</strong> - Attach your work to tasks for quality points</li>
+                        <li><strong>Take on challenging tasks</strong> - Hard tasks give more difficulty points</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer" style="display: flex; gap: 1rem;">
+            <button type="button" class="btn-cancel" onclick="closeSalaryBreakdownModal()">Close</button>
+            <button type="button" class="btn-primary" onclick="loadEmployeeMonthlyReport()" style="background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);">
+                <i class="fas fa-file-alt"></i> View Full Report
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Monthly Report Modal -->
+<div id="employeeReportModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-header" style="background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); padding: 1.5rem;">
+            <div>
+                <h2 style="color: white; margin: 0;"><i class="fas fa-user-chart"></i> My Monthly Report</h2>
+                <p style="color: rgba(255,255,255,0.8); margin: 0.5rem 0 0 0; font-size: 0.9rem;" id="empReportPeriod">Loading...</p>
+            </div>
+            <button class="close-btn" onclick="closeEmployeeReportModal()" style="color: white;">&times;</button>
+        </div>
+        <div id="employeeReportContent" style="padding: 2rem;">
+            <div style="text-align: center; padding: 3rem;">
+                <i class="fas fa-spinner fa-spin" style="font-size: 3rem; color: var(--accent-purple);"></i>
+                <p style="color: var(--text-gray); margin-top: 1rem;">AI is generating your personal report...</p>
+            </div>
+        </div>
+        <div class="modal-footer" style="display: flex; gap: 1rem; justify-content: flex-end;">
+            <button type="button" class="btn-cancel" onclick="closeEmployeeReportModal()">Close</button>
+            <button type="button" class="btn-primary" onclick="downloadEmployeeMonthlyReport()" style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);">
+                <i class="fas fa-download"></i> Download Report
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="Script.js"></script>
+```
+
+</body>
+</html>
